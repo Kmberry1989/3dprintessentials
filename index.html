@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flashforge AD5M Pro: Essential Kit Interactive Guide</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&family=Merriweather:ital,wght@0,300;0,700;1,400&display=swap" rel="stylesheet">
+    
+    <!-- Chosen Palette: Warm Industrial (Stone, Amber, Teal) -->
+    <!-- Application Structure Plan: 
+         1. Hero Section: Brief introduction to the AD5M ecosystem.
+         2. Interactive Checklist & Budget Planner: The core functional area. Users can explore items, see details, and toggle them to see estimated costs. This transforms the static list into a planning tool.
+         3. Analytics Dashboard: Visualizes the data. 
+            - A Donut chart showing cost distribution across categories (Filament vs. Upgrades vs. Tools).
+            - A Radar chart comparing filament properties (Durability, Aesthetics, Ease, Cost) to help users understand the "Why" behind the filament choices.
+         4. Item Detail Cards: Dynamic content area that updates based on user interaction with the checklist, providing the deep-dive info (Best Value links, reasoning).
+         This structure was chosen to make the financial planning aspect of the hobby clear while educating on the specific utility of each item.
+    -->
+
+    <!-- Visualization & Content Choices:
+         - Cost Distribution (Donut Chart): Shows the financial weight of each category. 
+           Goal: Inform user of budget allocation. 
+           Interaction: Hover for exact values. Updates based on checklist selection.
+           Library: Chart.js (Canvas).
+         - Filament Properties (Radar Chart): Compares PLA, Wood, and PETG.
+           Goal: Compare technical/aesthetic properties. 
+           Interaction: Static comparison for education.
+           Library: Chart.js (Canvas).
+         - Progress Bar: Visualizes checklist completion.
+           Goal: Gamify the setup process.
+           Method: Tailwind CSS width transitions.
+    -->
+    
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        h1, h2, h3 { font-family: 'Merriweather', serif; }
+        
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            height: 300px;
+            margin: 0 auto;
+        }
+        
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 350px;
+            }
+        }
+
+        .checkbox-wrapper:hover input ~ .checkmark {
+            background-color: #e7e5e4;
+        }
+        
+        .checkbox-wrapper input:checked ~ .checkmark {
+            background-color: #f59e0b;
+            border-color: #f59e0b;
+        }
+        
+        .checkmark:after {
+            content: "";
+            position: absolute;
+            display: none;
+        }
+        
+        .checkbox-wrapper input:checked ~ .checkmark:after {
+            display: block;
+        }
+        
+        .checkbox-wrapper .checkmark:after {
+            left: 6px;
+            top: 2px;
+            width: 5px;
+            height: 10px;
+            border: solid white;
+            border-width: 0 2px 2px 0;
+            transform: rotate(45deg);
+        }
+
+        /* Smooth transitions */
+        .transition-all-300 {
+            transition: all 0.3s ease-in-out;
+        }
+        
+        .card-hover:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+    </style>
+</head>
+<body class="bg-stone-50 text-stone-800 antialiased selection:bg-amber-200 selection:text-stone-900">
+
+    <!-- Top Navigation / Hero -->
+    <header class="bg-white border-b border-stone-200 sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex justify-between items-center">
+            <div class="flex items-center gap-2">
+                <span class="text-2xl">🖨️</span>
+                <h1 class="text-xl font-bold text-stone-900">AD5M Pro <span class="text-amber-600 font-light">Essentials</span></h1>
+            </div>
+            <div class="text-sm font-medium text-stone-500">
+                Est. Total: <span id="header-total" class="text-stone-900 font-bold">$0</span>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+
+        <!-- Intro Section -->
+        <section class="mb-12 text-center max-w-3xl mx-auto">
+            <h2 class="text-3xl md:text-4xl font-bold mb-4 text-stone-900">Master Your Maker Journey</h2>
+            <p class="text-lg text-stone-600 leading-relaxed">
+                The Flashforge AD5M Pro is a powerful machine, but to unlock its full potential for biophilic decor and functional parts, you need the right ecosystem. This interactive guide helps you plan your initial investment, understand the "why" behind every tool, and build your perfect starter kit.
+            </p>
+        </section>
+
+        <!-- Main Content Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            
+            <!-- Left Column: Interactive Checklist (Items) - Spans 7 cols -->
+            <div class="lg:col-span-7 space-y-8">
+                
+                <!-- Category 1: Filament -->
+                <div class="bg-white rounded-xl shadow-sm border border-stone-200 overflow-hidden transition-all-300">
+                    <div class="p-6 border-b border-stone-100 bg-stone-50 flex justify-between items-center">
+                        <div>
+                            <h3 class="text-xl font-bold text-stone-800">1. Filament Diversification</h3>
+                            <p class="text-sm text-stone-500 mt-1">Beyond the sample spool: The core materials.</p>
+                        </div>
+                        <div class="text-2xl text-stone-300">🧵</div>
+                    </div>
+                    <div class="p-6 space-y-4" id="filament-list">
+                        <!-- JS Injected Items -->
+                    </div>
+                </div>
+
+                <!-- Category 2: Upgrades -->
+                <div class="bg-white rounded-xl shadow-sm border border-stone-200 overflow-hidden transition-all-300">
+                    <div class="p-6 border-b border-stone-100 bg-stone-50 flex justify-between items-center">
+                        <div>
+                            <h3 class="text-xl font-bold text-stone-800">2. Critical Upgrades</h3>
+                            <p class="text-sm text-stone-500 mt-1">Hardware changes for advanced materials.</p>
+                        </div>
+                        <div class="text-2xl text-stone-300">⚙️</div>
+                    </div>
+                    <div class="p-6 space-y-4" id="upgrade-list">
+                        <!-- JS Injected Items -->
+                    </div>
+                </div>
+
+                <!-- Category 3: Tools -->
+                <div class="bg-white rounded-xl shadow-sm border border-stone-200 overflow-hidden transition-all-300">
+                    <div class="p-6 border-b border-stone-100 bg-stone-50 flex justify-between items-center">
+                        <div>
+                            <h3 class="text-xl font-bold text-stone-800">3. Essential Tools</h3>
+                            <p class="text-sm text-stone-500 mt-1">Maintenance, cleaning, and post-processing.</p>
+                        </div>
+                        <div class="text-2xl text-stone-300">🛠️</div>
+                    </div>
+                    <div class="p-6 space-y-4" id="tool-list">
+                        <!-- JS Injected Items -->
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Right Column: Dashboard & Details - Spans 5 cols -->
+            <div class="lg:col-span-5 space-y-8">
+
+                <!-- Budget Overview Card -->
+                <div class="bg-white rounded-xl shadow-lg border border-stone-200 p-6 sticky top-24">
+                    <h3 class="text-lg font-bold text-stone-800 mb-4 border-b border-stone-100 pb-2">Kit Cost Analyzer</h3>
+                    
+                    <!-- Chart Container 1 -->
+                    <div class="chart-container mb-6" style="height: 250px;">
+                        <canvas id="budgetChart"></canvas>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-4 mb-6">
+                        <div class="bg-stone-50 p-3 rounded-lg text-center">
+                            <span class="block text-xs text-stone-500 uppercase tracking-wide">Min Estimate</span>
+                            <span id="min-total" class="block text-xl font-bold text-stone-800">$0</span>
+                        </div>
+                        <div class="bg-amber-50 p-3 rounded-lg text-center border border-amber-100">
+                            <span class="block text-xs text-amber-600 uppercase tracking-wide">Max Estimate</span>
+                            <span id="max-total" class="block text-xl font-bold text-amber-700">$0</span>
+                        </div>
+                    </div>
+
+                    <div class="space-y-2">
+                        <div class="flex justify-between text-sm">
+                            <span class="text-stone-500">Items Selected:</span>
+                            <span id="item-count" class="font-medium">0/0</span>
+                        </div>
+                        <div class="w-full bg-stone-200 rounded-full h-2">
+                            <div id="progress-bar" class="bg-amber-500 h-2 rounded-full transition-all duration-500" style="width: 0%"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Filament Analysis Card -->
+                <div class="bg-white rounded-xl shadow-sm border border-stone-200 p-6">
+                    <h3 class="text-lg font-bold text-stone-800 mb-4 border-b border-stone-100 pb-2">Material Properties</h3>
+                    <p class="text-sm text-stone-500 mb-4">Why buy different filaments? See the comparison below.</p>
+                    
+                    <!-- Chart Container 2 -->
+                    <div class="chart-container" style="height: 300px;">
+                        <canvas id="filamentRadar"></canvas>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- Detail Modal / Overlay (Dynamic Content) -->
+        <div id="detail-panel" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden flex items-center justify-center p-4 backdrop-blur-sm transition-opacity opacity-0">
+            <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto transform scale-95 transition-transform duration-300" id="detail-content-wrapper">
+                <div class="p-6 md:p-8">
+                    <div class="flex justify-between items-start mb-6">
+                        <div>
+                            <span id="modal-category" class="inline-block px-3 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 mb-2">Category</span>
+                            <h2 id="modal-title" class="text-3xl font-bold text-stone-900">Item Name</h2>
+                        </div>
+                        <button id="close-modal" class="text-stone-400 hover:text-stone-800 transition-colors text-2xl leading-none">&times;</button>
+                    </div>
+
+                    <div class="space-y-6">
+                        <div>
+                            <h4 class="text-sm font-bold text-stone-500 uppercase tracking-wider mb-2">The "Why"</h4>
+                            <p id="modal-why" class="text-stone-700 text-lg leading-relaxed">Reasoning goes here.</p>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div class="bg-stone-50 p-4 rounded-lg border border-stone-200">
+                                <h4 class="text-xs font-bold text-stone-400 uppercase tracking-wider mb-1">Estimated Cost</h4>
+                                <p id="modal-cost" class="text-xl font-bold text-stone-800">$0 - $0</p>
+                            </div>
+                            <div class="bg-stone-50 p-4 rounded-lg border border-stone-200">
+                                <h4 class="text-xs font-bold text-stone-400 uppercase tracking-wider mb-1">Priority</h4>
+                                <p id="modal-priority" class="text-xl font-bold text-stone-800">High</p>
+                            </div>
+                        </div>
+
+                        <div>
+                            <h4 class="text-sm font-bold text-stone-500 uppercase tracking-wider mb-3">Best Value Options</h4>
+                            <div id="modal-links" class="flex flex-col gap-3">
+                                <!-- Links injected here -->
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-8 pt-6 border-t border-stone-100 flex justify-end">
+                        <button id="modal-action-btn" class="bg-stone-900 hover:bg-stone-800 text-white px-6 py-2 rounded-lg font-medium transition-colors">
+                            Close
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-stone-100 border-t border-stone-200 mt-12 py-12">
+        <div class="max-w-7xl mx-auto px-4 text-center">
+            <p class="text-stone-500 mb-2">Generated for Flashforge AD5M Pro Users</p>
+            <p class="text-xs text-stone-400">Prices are estimates based on market data. Check links for real-time pricing.</p>
+        </div>
+    </footer>
+
+    <!-- JS Logic -->
+    <script>
+        // Data Source
+        const checklistData = [
+            {
+                id: 1,
+                category: "Filament",
+                name: "Standard PLA",
+                desc: "White, Black, or Grey",
+                why: "Primary, general-purpose filament for bulk prints, trinkets, and decor. The 250g sample included with your printer won't last long.",
+                minPrice: 14,
+                maxPrice: 20,
+                links: [
+                    { label: "Elegoo PLA+ (Official)", url: "https://us.elegoo.com/products/elegoo-pla-plus-3d-printer-filament-1-75mm-colored-1kg" },
+                    { label: "Check Amazon", url: "https://www.amazon.com/s?k=Elegoo+PLA+Plus+Filament" },
+                    { label: "Sunlu PLA Bundle (Official)", url: "https://sunlu.com/products/over-6kg-of-pla-pla-meta-3d-filaments-1kg-2-2lbs-fit-most-of-fdm-printer" }
+                ],
+                selected: false
+            },
+            {
+                id: 2,
+                category: "Filament",
+                name: "Wood PLA",
+                desc: "Natural/Organic Aesthetic",
+                why: "Essential for biophilic aesthetics; provides a natural, organic look for vases and figurines. Prints like soft wood but requires specific hardware.",
+                minPrice: 18,
+                maxPrice: 30,
+                links: [
+                    { label: "eSun Wood PLA (eSun)", url: "https://esun3dstore.com/products/pla-wood" },
+                    { label: "Amolen Wood PLA", url: "https://www.amolen.com/collections/pla-filament" },
+                    { label: "Check Amazon", url: "https://www.amazon.com/s?k=eSun+Wood+PLA" }
+                ],
+                selected: false
+            },
+            {
+                id: 3,
+                category: "Filament",
+                name: "PETG",
+                desc: "Functional/Durable",
+                why: "Necessary for waterproof items (like self-watering planters) or durable outdoor parts. More heat resistant and flexible than PLA.",
+                minPrice: 12,
+                maxPrice: 20,
+                links: [
+                    { label: "Sunlu PETG Bundles", url: "https://store.sunlu.com/products/over-6kg-bundle-sale-petg-3d-printer-filament-1-75mm-1kg-roll" },
+                    { label: "Check Amazon", url: "https://www.amazon.com/s?k=Sunlu+PETG+Filament" }
+                ],
+                selected: false
+            },
+            {
+                id: 4,
+                category: "Upgrade",
+                name: "Hardened Steel Nozzle",
+                desc: "0.4mm or 0.6mm Assembly",
+                why: "Wood PLA contains fibers that are abrasive and will ruin the stock stainless steel nozzle quickly. This upgrade ensures consistent detail and longevity.",
+                minPrice: 35,
+                maxPrice: 35,
+                links: [
+                    { label: "Flashforge Official Store", url: "https://www.flashforge.com/products/nozzle-assembly" },
+                    { label: "Check Amazon Availability", url: "https://www.amazon.com/s?k=Flashforge+Adventurer+5M+Nozzle+Assembly+Hardened" }
+                ],
+                selected: false
+            },
+            {
+                id: 5,
+                category: "Tools",
+                name: "Digital Calipers",
+                desc: "Measuring Tool",
+                why: "Crucial for accurately measuring printed parts and scaling models, especially for functional designs where fit matters.",
+                minPrice: 10,
+                maxPrice: 20,
+                links: [
+                    { label: "Micro Center (Budget)", url: "https://www.microcenter.com/product/661751/leo-sales-ltd-3d-printing-digital-caliper" },
+                    { label: "Amazon Best Sellers", url: "https://www.amazon.com/s?k=Digital+Calipers+6+Inch+Stainless+Steel" }
+                ],
+                selected: false
+            },
+            {
+                id: 6,
+                category: "Tools",
+                name: "Flush Cutters",
+                desc: "Support Removal",
+                why: "Small, sharp cutters for cleanly snipping away support material without leaving ugly marks on the model.",
+                minPrice: 5,
+                maxPrice: 5,
+                links: [
+                    { label: "Xuron 170-II (SRA Solder)", url: "https://www.sra-solder.com/xuron-170-ii-micro-shear-flush-cutters" },
+                    { label: "Check Amazon", url: "https://www.amazon.com/s?k=Xuron+170-II+Flush+Cutter" }
+                ],
+                selected: false
+            },
+            {
+                id: 7,
+                category: "Tools",
+                name: "Palette Knives",
+                desc: "Print Removal",
+                why: "Flexible tool for gently separating prints from the build plate without damaging the PEI surface or the model base.",
+                minPrice: 6,
+                maxPrice: 6,
+                links: [
+                    { label: "Amazon Search", url: "https://www.amazon.com/s?k=Palette+Knife+Set+3D+Print+Removal" }
+                ],
+                selected: false
+            },
+            {
+                id: 8,
+                category: "Tools",
+                name: "99% Isopropyl Alcohol",
+                desc: "Bed Cleaning",
+                why: "Cleaning the PEI build plate is critical for first layer adhesion. Finger oils are the #1 enemy of a good print.",
+                minPrice: 4,
+                maxPrice: 4,
+                links: [
+                    { label: "Amazon Bulk Options", url: "https://www.amazon.com/s?k=99+Percent+Isopropyl+Alcohol" }
+                ],
+                selected: false
+            },
+            {
+                id: 9,
+                category: "Tools",
+                name: "Filament Dryer",
+                desc: "Moisture Control",
+                why: "Active drying for moisture-sensitive materials (Wood PLA, PETG). Wet filament causes clogs, stringing, and brittle prints.",
+                minPrice: 45,
+                maxPrice: 55,
+                links: [
+                    { label: "Sunlu S2 Dryer", url: "https://www.tinymachines3d.com/products/sunlu-s2-filament-dryer" },
+                    { label: "Creality Space Dryer", url: "https://www.bestbuy.com/product/creality-space-filament-dryer-gray/JXQWF4S8KK" },
+                    { label: "Check Amazon", url: "https://www.amazon.com/s?k=Sunlu+S2+Filament+Dryer" }
+                ],
+                selected: false
+            },
+            {
+                id: 10,
+                category: "Tools",
+                name: "Hobby Knife & Sandpaper",
+                desc: "Finishing",
+                why: "Precise post-processing, smoothing layer lines, and prepping Wood PLA for staining.",
+                minPrice: 10,
+                maxPrice: 10,
+                links: [
+                    { label: "Amazon X-Acto Search", url: "https://www.amazon.com/s?k=X-Acto+Knife+Set" }
+                ],
+                selected: false
+            }
+        ];
+
+        // Chart Instances
+        let budgetChartInstance = null;
+        let radarChartInstance = null;
+
+        // --- Core Logic ---
+
+        function init() {
+            renderList();
+            initCharts();
+            updateCalculations();
+        }
+
+        // Render the Checklist HTML
+        function renderList() {
+            const containers = {
+                "Filament": document.getElementById('filament-list'),
+                "Upgrade": document.getElementById('upgrade-list'),
+                "Tools": document.getElementById('tool-list')
+            };
+
+            // Clear containers
+            Object.values(containers).forEach(el => el.innerHTML = '');
+
+            checklistData.forEach(item => {
+                const card = document.createElement('div');
+                card.className = "flex items-start gap-4 p-3 rounded-lg hover:bg-stone-50 transition-colors border border-transparent hover:border-stone-100 cursor-pointer group";
+                card.onclick = (e) => {
+                    // Prevent modal opening if clicking the checkbox
+                    if (!e.target.closest('.checkbox-wrapper')) {
+                        openModal(item.id);
+                    }
+                };
+
+                card.innerHTML = `
+                    <label class="checkbox-wrapper relative flex items-center p-2 cursor-pointer">
+                        <input type="checkbox" class="appearance-none h-5 w-5 border border-stone-300 rounded checked:bg-amber-500 checked:border-amber-500 transition-all cursor-pointer" 
+                            ${item.selected ? 'checked' : ''} 
+                            onchange="toggleItem(${item.id})">
+                        <span class="checkmark absolute"></span>
+                    </label>
+                    <div class="flex-1">
+                        <div class="flex justify-between items-center">
+                            <h4 class="font-semibold text-stone-800 group-hover:text-amber-700 transition-colors">${item.name}</h4>
+                            <span class="text-xs font-mono text-stone-500">$${item.minPrice}${item.maxPrice !== item.minPrice ? '-' + item.maxPrice : ''}</span>
+                        </div>
+                        <p class="text-sm text-stone-500 line-clamp-1">${item.desc}</p>
+                    </div>
+                    <button class="text-stone-300 hover:text-amber-500 transition-colors px-2">ℹ️</button>
+                `;
+
+                if (containers[item.category]) {
+                    containers[item.category].appendChild(card);
+                }
+            });
+        }
+
+        function toggleItem(id) {
+            const item = checklistData.find(i => i.id === id);
+            if (item) {
+                item.selected = !item.selected;
+                updateCalculations();
+            }
+        }
+
+        function updateCalculations() {
+            // Filter selected items
+            const selectedItems = checklistData.filter(i => i.selected);
+            
+            // Calculate Totals
+            const minTotal = selectedItems.reduce((acc, i) => acc + i.minPrice, 0);
+            const maxTotal = selectedItems.reduce((acc, i) => acc + i.maxPrice, 0);
+
+            // Update DOM
+            document.getElementById('header-total').textContent = `$${minTotal}`;
+            document.getElementById('min-total').textContent = `$${minTotal}`;
+            document.getElementById('max-total').textContent = `$${maxTotal}`;
+            document.getElementById('item-count').textContent = `${selectedItems.length}/${checklistData.length}`;
+
+            // Progress Bar
+            const percent = (selectedItems.length / checklistData.length) * 100;
+            document.getElementById('progress-bar').style.width = `${percent}%`;
+            
+            // Update Charts
+            updateBudgetChart(selectedItems);
+        }
+
+        // --- Chart.js Logic ---
+
+        function initCharts() {
+            // 1. Budget Donut Chart
+            const ctxBudget = document.getElementById('budgetChart').getContext('2d');
+            budgetChartInstance = new Chart(ctxBudget, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Select items to see breakdown'],
+                    datasets: [{
+                        data: [1], // Start with placeholder
+                        backgroundColor: ['#e7e5e4'], 
+                        borderWidth: 0,
+                        hoverOffset: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false, // Vital for Tailwind container
+                    cutout: '70%',
+                    plugins: {
+                        legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8 } },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    // Handle placeholder text
+                                    if (context.label === 'Select items to see breakdown') return '';
+                                    return ` $${context.raw} (Min Est.)`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+
+            // 2. Filament Radar Chart (Static Comparison)
+            const ctxRadar = document.getElementById('filamentRadar').getContext('2d');
+            radarChartInstance = new Chart(ctxRadar, {
+                type: 'radar',
+                data: {
+                    labels: ['Cost Efficiency', 'Ease of Print', 'Durability', 'Aesthetics', 'Heat Resist'],
+                    datasets: [
+                        {
+                            label: 'Standard PLA',
+                            data: [5, 5, 3, 3, 2],
+                            borderColor: '#f59e0b',
+                            backgroundColor: 'rgba(245, 158, 11, 0.2)',
+                            pointBackgroundColor: '#f59e0b',
+                        },
+                        {
+                            label: 'Wood PLA',
+                            data: [3, 4, 3, 5, 2],
+                            borderColor: '#8b5cf6', // Violet
+                            backgroundColor: 'rgba(139, 92, 246, 0.2)',
+                            pointBackgroundColor: '#8b5cf6',
+                        },
+                        {
+                            label: 'PETG',
+                            data: [4, 3, 5, 3, 4],
+                            borderColor: '#0d9488', // Teal
+                            backgroundColor: 'rgba(13, 148, 136, 0.2)',
+                            pointBackgroundColor: '#0d9488',
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        r: {
+                            angleLines: { color: '#e5e7eb' },
+                            grid: { color: '#e5e7eb' },
+                            pointLabels: { font: { size: 11, family: 'Inter' } },
+                            min: 0,
+                            max: 5,
+                            ticks: { 
+                                display: false, // Hide numbers on axis for cleaner look
+                                stepSize: 1 // FIX: Explicit step size prevents RangeError
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: { position: 'bottom', labels: { boxWidth: 8, font: { size: 10 } } }
+                    }
+                }
+            });
+        }
+
+        function updateBudgetChart(selectedItems) {
+            // Calculate category sums based on Min Price
+            const sums = { 'Filament': 0, 'Upgrade': 0, 'Tools': 0 };
+            
+            if (selectedItems.length === 0) {
+                budgetChartInstance.data.datasets[0].data = [1];
+                budgetChartInstance.data.datasets[0].backgroundColor = ['#e7e5e4'];
+                budgetChartInstance.data.labels = ['Select items to see breakdown'];
+            } else {
+                selectedItems.forEach(item => {
+                    if (sums[item.category] !== undefined) {
+                        sums[item.category] += item.minPrice;
+                    }
+                });
+                
+                budgetChartInstance.data.labels = ['Filament', 'Upgrades', 'Tools'];
+                budgetChartInstance.data.datasets[0].backgroundColor = ['#f59e0b', '#44403c', '#0d9488'];
+                budgetChartInstance.data.datasets[0].data = [sums['Filament'], sums['Upgrade'], sums['Tools']];
+            }
+            
+            budgetChartInstance.update();
+        }
+
+        // --- Modal Logic ---
+
+        const modal = document.getElementById('detail-panel');
+        const modalContent = document.getElementById('detail-content-wrapper');
+        const closeModalBtn = document.getElementById('close-modal');
+        const actionBtn = document.getElementById('modal-action-btn');
+
+        function openModal(id) {
+            const item = checklistData.find(i => i.id === id);
+            if (!item) return;
+
+            // Populate Content
+            document.getElementById('modal-category').textContent = item.category;
+            document.getElementById('modal-title').textContent = item.name;
+            document.getElementById('modal-why').textContent = item.why;
+            document.getElementById('modal-cost').textContent = `$${item.minPrice} - $${item.maxPrice}`;
+            
+            // Populate Links
+            const linkContainer = document.getElementById('modal-links');
+            linkContainer.innerHTML = '';
+            item.links.forEach(link => {
+                const a = document.createElement('a');
+                a.href = link.url;
+                a.target = "_blank";
+                a.className = "flex items-center justify-between p-3 rounded bg-white border border-stone-200 hover:border-amber-500 hover:text-amber-600 transition-colors group";
+                a.innerHTML = `
+                    <span class="font-medium">${link.label}</span>
+                    <span class="text-stone-300 group-hover:text-amber-500">↗</span>
+                `;
+                linkContainer.appendChild(a);
+            });
+
+            // Show Modal with animation
+            modal.classList.remove('hidden');
+            // Tiny timeout to allow display:block to apply before opacity transition
+            setTimeout(() => {
+                modal.classList.remove('opacity-0');
+                modalContent.classList.remove('scale-95');
+                modalContent.classList.add('scale-100');
+            }, 10);
+        }
+
+        function closeModal() {
+            modal.classList.add('opacity-0');
+            modalContent.classList.remove('scale-100');
+            modalContent.classList.add('scale-95');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+            }, 300);
+        }
+
+        // Event Listeners
+        closeModalBtn.onclick = closeModal;
+        actionBtn.onclick = closeModal;
+        modal.onclick = (e) => {
+            if (e.target === modal) closeModal();
+        };
+        document.onkeydown = (e) => {
+            if (e.key === "Escape") closeModal();
+        };
+
+        // Initialize App
+        window.addEventListener('DOMContentLoaded', init);
+
+    </script>
+</body>
+</html>
